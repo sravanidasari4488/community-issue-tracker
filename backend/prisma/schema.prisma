@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  image         String?
+  city          String?
+  state         String?
+  bio           String?
+  role          Role      @default(CITIZEN)
+  createdAt     DateTime  @default(now())
+  emailVerified DateTime?
+  accounts      Account[]
+  comments      Comment[]
+  posts         Post[]    @relation("PostAuthor")
+  sessions      Session[]
+  likes         Like[]
+}
+
+model Post {
+  id          String        @id @default(cuid())
+  title       String
+  description String
+  category    PostCategory
+  status      PostStatus    @default(OPEN)
+  latitude    Float
+  longitude   Float
+  address     String?
+  city        String
+  state       String
+  viewCount   Int           @default(0)
+  likeCount   Int           @default(0)
+  trendingScore Float       @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  authorId    String
+  authorityId String?
+  comments    Comment[]
+  author      User          @relation("PostAuthor", fields: [authorId], references: [id])
+  authority   Authority?    @relation(fields: [authorityId], references: [id], onDelete: SetNull)
+  photos      Photo[]
+  likes       Like[]
+}
+
+model Photo {
+  id        String   @id @default(cuid())
+  url       String
+  postId    String
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  text      String
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Authority {
+  id         String       @id @default(cuid())
+  name       String
+  handle     String       @unique
+  department PostCategory
+  city       String
+  state      String
+  email      String
+  isActive   Boolean      @default(true)
+  posts      Post[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+enum Role {
+  CITIZEN
+  ADMIN
+}
+
+enum PostCategory {
+  ROADS
+  WATER
+  POWER
+  WASTE
+  SANITATION
+  OTHER
+}
+
+enum PostStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
